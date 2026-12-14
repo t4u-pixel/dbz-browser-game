@@ -1,1 +1,10 @@
-Buu’s Fury Goku-sprites uit de door jou aangeleverde sprite-sheet. Upload beide bestanden naar de hoofdmap van dbz-browser-game: vervang index.html en voeg/vervang goku-sprites.png. Commit rechtstreeks naar main.
+Dit pakket gebruikt uitsluitend de sprite-sheet die jij hebt aangeleverd uit Dragon Ball Z: Buu's Fury.
+Bestanden:
+- index.html: gamecode aangepast om de originele frames te tekenen.
+- goku-sprites.png: uitgesneden 4x4 atlas met transparante achtergrond.
+
+Upload beide bestanden naar de hoofdmap van t4u-pixel/dbz-browser-game.
+Vervang index.html en voeg goku-sprites.png toe (of vervang het als het al bestaat).
+Commit direct naar main. De game laadt de PNG naast index.html.
+Richtingen: voor (down), profiel links, gespiegeld profiel rechts, rug (up).
+Vier originele frames per richting; tijdens lopen wisselt de game met 9 frames per seconde.
