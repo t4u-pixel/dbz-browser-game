@@ -40,6 +40,7 @@ button{border:1px solid #8e754f;background:linear-gradient(#3c4b60,#243246);colo
 <script>
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+const gokuSheet=new Image();gokuSheet.src='goku-sprites.png';
 const W=480,H=320,world={w:900,h:620},keys={};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
 let player,enemies,particles,camera,kills,gameOver,last=0,attackCooldown=0,dashCooldown=0;
@@ -50,37 +51,31 @@ function drawGround(){ctx.fillStyle='#477d4d';ctx.fillRect(0,0,W,H);let ox=-(cam
 function drawTree(x,y){let sx=Math.round(x-camera.x),sy=Math.round(y-camera.y);if(sx<-34||sx>W+34||sy<-45||sy>H+40)return;ctx.fillStyle='#17291d66';ctx.beginPath();ctx.ellipse(sx,sy+14,17,6,0,0,Math.PI*2);ctx.fill();rect(sx-4,sy-1,8,17,'#68472d');rect(sx-2,sy+1,3,13,'#98613a');rect(sx-15,sy-15,30,20,'#245a37');rect(sx-12,sy-23,24,17,'#2e6c3e');rect(sx-7,sy-29,15,12,'#397b45');rect(sx-12,sy-13,8,7,'#3f8548');rect(sx+5,sy-10,9,7,'#1d5134');rect(sx-7,sy-22,5,4,'#70a956')}
 function drawActor(a,isPlayer){
  const x=Math.round(a.x-camera.x),y=Math.round(a.y-camera.y);
- const facing=a.facing||'down', moving=!!a.moving, frame=moving?(Math.floor((a.anim||0)*5)%2):0;
+ const facing=a.facing||'down',moving=!!a.moving;
+ const row={down:0,up:1,left:2,right:3}[facing]??0;
+ const frame=moving?(Math.floor((a.anim||0)*5)%3):1;
+ ctx.fillStyle='#14251b99';ctx.beginPath();ctx.ellipse(x,y+12,isPlayer?11:9,4,0,0,Math.PI*2);ctx.fill();
  if(!isPlayer){
    const skin='#d99b77',shirt='#a34b42',dark='#342b30';
-   ctx.fillStyle='#14251b99';ctx.beginPath();ctx.ellipse(x,y+12,9,4,0,0,Math.PI*2);ctx.fill();
-   rect(x-5,y+4+(frame?1:0),4,7,'#493d37');rect(x+1,y+4+(frame?0:1),4,7,'#493d37');
+   rect(x-5,y+4+(moving&&frame===0?1:0),4,7,'#493d37');rect(x+1,y+4+(moving&&frame===2?1:0),4,7,'#493d37');
    rect(x-7,y-7,14,13,shirt);rect(x-6,y-16,12,10,skin);rect(x-7,y-19,14,5,dark);
    rect(x-2,y-13,2,2,'#211b20');rect(x+3,y-13,2,2,'#211b20');
    ctx.fillStyle='#18202a';ctx.fillRect(x-10,y-29,20,4);ctx.fillStyle='#e64e54';ctx.fillRect(x-9,y-28,18*(a.hp/a.maxHp),2);return;
  }
- const sprites={
- down:['.......HH.......','.....HHHHHH.....','....HHHHHHHH....','...HHHHHHHHHH...','...HHHSSSSHHH...','...HHSSSSSSHH...','...HSSSKSKSSH...','...HSSSSSSSSH...','....SSSSSSSS....','.....SWWWS......','....OOOOOOOO....','...OLOOOOOOLO...','...OLOOOOOOLO...','....OOOOOOOO....','....OODOODO.....','...BBBYYBBB.....','...BBYYYYBB.....','....BB..BB......','...BB....BB.....','...DD....DD.....','...DD....DD.....','....D....D......'],
- up:['.......HH.......','.....HHHHHH.....','....HHHHHHHH....','...HHHHHHHHHH...','..HHHHHHHHHHHH..','..HHHHHHHHHHHH..','...HHHHHHHHHH...','....SSSSSSSS....','...SSSSSSSSSS...','....OOOOOOOO....','...OLOOOOOOLO...','...OLOORROOLO...','....OOOOOOOO....','....OODOODO.....','...BBBYYBBB.....','...BBYYYYBB.....','....BB..BB......','...BB....BB.....','...DD....DD.....','...DD....DD.....','....D....D......','................'],
- left:['......HHHH......','....HHHHHHHH....','...HHHHHHHHHH...','...HHHHHHHHHH...','....HHSSSSHHH...','....HSSSSSSHH...','....HSSKSSSS....','.....SSSSSSS....','......SSSSSS....','.....OOOOOO.....','....OLOOOO......','...OLOOOOO......','...OOOOOO.......','....OOODO.......','...BBBYY........','...BBYYY........','....BB..........','...BB...........','...DD...........','...DD...........','....D............','................'],
- right:['......HHHH......','....HHHHHHHH....','...HHHHHHHHHH...','...HHHHHHHHHH...','...HHHSSSSHH....','...HHSSSSSSH....','....SSSSKSSH....','....SSSSSSS.....','....SSSSSS......','.....OOOOOO.....','......OOOOL.....','.......OOOOLO...','........OOOOO...','........ODOOO...','.........YYBBB..','.........YYYBB..','...........BB...','............BB..','............DD..','............DD..','.............D..','................']
- };
- const colors={H:'#17131d',S:'#f0bd91',K:'#211820',W:'#fff0d6',O:'#ee7628',L:'#ffad4c',R:'#c94c22',D:'#243c82',B:'#1d3473',Y:'#f3d45c'};
- const rows=sprites[facing]||sprites.down, scale=1.45, left=x-12, top=y-29;
- ctx.fillStyle='#14251b99';ctx.beginPath();ctx.ellipse(x,y+12,10,4,0,0,Math.PI*2);ctx.fill();
- if(a.flash>0||(a.invuln>0&&Math.floor(performance.now()/75)%2===0))ctx.globalAlpha=.48;
- for(let row=0;row<rows.length;row++){
-   const line=rows[row];
-   for(let col=0;col<line.length;col++){
-     const ch=line[col];if(ch==='.')continue;
-     let px=left+col*scale,py=top+row*scale;
-     if(moving&&row>=18&&row<=20){if(frame===1&&col<8)px-=1.4;if(frame===0&&col>8)px+=1.4}
-     rect(px,py,scale,scale,colors[ch]||'#fff');
-   }
+ if(gokuSheet.complete&&gokuSheet.naturalWidth){
+   if(a.flash>0||(a.invuln>0&&Math.floor(performance.now()/75)%2===0))ctx.globalAlpha=.48;
+   // Each direction has its own three-frame pixel sprite sequence from the visual concept.
+   ctx.drawImage(gokuSheet,frame*64,row*120,64,120,x-16,y-58,32,60);
+   ctx.globalAlpha=1;
+ }else{
+   // Brief fallback while the sprite sheet loads.
+   rect(x-7,y-8,14,16,'#ed7627');rect(x-6,y-19,12,12,'#17131d');
  }
- if(facing==='down'||facing==='up'){rect(x-1,y-4,2,3,'#f8e6c6');rect(x-1,y+4,2,2,'#f3d45c')}
- if(a.attack>0){let ax=x,ay=y-3;if(facing==='up')ay=y-31;else if(facing==='down')ay=y+21;else ax=x+(facing==='right'?24:-24);ctx.fillStyle='#fff4a8';ctx.beginPath();ctx.ellipse(ax,ay,11,7,0,0,Math.PI*2);ctx.fill();rect(ax-5,ay-2,10,4,'#ffd34e');rect(ax-2,ay-4,4,8,'#fff9d8')}
- ctx.globalAlpha=1;
+ if(a.attack>0){
+   let ax=x,ay=y-3;if(facing==='up')ay=y-34;else if(facing==='down')ay=y+22;else ax=x+(facing==='right'?25:-25);
+   ctx.fillStyle='#fff4a8';ctx.beginPath();ctx.ellipse(ax,ay,11,7,0,0,Math.PI*2);ctx.fill();
+   rect(ax-5,ay-2,10,4,'#ffd34e');rect(ax-2,ay-4,4,8,'#fff9d8');
+ }
 }
 function burst(x,y,color,n=7){for(let i=0;i<n;i++)particles.push({x,y,vx:rand(-65,65),vy:rand(-75,35),life:rand(.18,.42),max:.42,color})}
 function attack(){if(gameOver||attackCooldown>0)return;player.attack=.16;attackCooldown=.23;for(const e of enemies){let dx=e.x-player.x,dy=e.y-player.y,dist=Math.hypot(dx,dy),front=player.facing==='up'?dy<8:player.facing==='down'?dy>-8:player.facing==='right'?dx>-8:dx<8;if(dist<42&&front&&e.hp>0){e.hp-=24+(player.level-1)*3;e.flash=.12;burst(e.x,e.y,'#ffd45a',8);if(e.hp<=0){kills++;player.xp+=22;burst(e.x,e.y,'#f3a64a',14)}}}enemies=enemies.filter(e=>e.hp>0);while(enemies.length<Math.min(10,6+player.level))spawnEnemy();checkLevel()}

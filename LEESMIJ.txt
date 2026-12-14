@@ -1,1 +1,1 @@
-Nieuwe versie met verschillende pixel-sprites voor voor-, achter-, linker- en rechteraanzicht en een 2-frame loopanimatie. Vervang index.html in repository dbz-browser-game en commit naar main.
+Upload beide bestanden naar de hoofdmap van dbz-browser-game: index.html en goku-sprites.png. Vervang index.html en voeg goku-sprites.png toe. Commit beide naar main. De game gebruikt nu de daadwerkelijke Goku-spritebeelden uit het grafische concept: 3 frames per richting (omlaag, omhoog, links, rechts).
