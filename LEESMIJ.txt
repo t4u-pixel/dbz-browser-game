@@ -1,5 +1,1 @@
-Grafische upgrade – vier richtingen
-
-Deze versie bevat aparte pixelposes voor Goku en vijanden wanneer ze naar boven, beneden, links en rechts lopen. De loopanimatie wisselt de voeten af en de aanval verschijnt in de richting waarin het personage kijkt.
-
-Upload index.html naar de bestaande GitHub-repository dbz-browser-game en vervang het bestaande bestand.
+Vervang de bestaande index.html in dbz-browser-game met deze versie. Commit direct naar main. GitHub Pages publiceert daarna automatisch.
