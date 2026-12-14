@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legacy of Goku — Browser Prototype</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#10151d; color:#f4f1e8; font-family:system-ui,Segoe UI,sans-serif; display:flex; min-height:100vh; align-items:center; justify-content:center; }
+  .wrap { width:min(100vw, 1040px); padding:14px; }
+  header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 0 10px; flex-wrap:wrap; }
+  h1 { font-size:clamp(17px,3vw,24px); margin:0; letter-spacing:.04em; }
+  .tag { color:#b9c5d5; font-size:12px; }
+  .screen { position:relative; border:3px solid #6c7480; border-radius:8px; overflow:hidden; background:#182b28; box-shadow:0 18px 55px #0009; }
+  canvas { display:block; width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; }
+  .hud { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 2px 0; font-size:13px; color:#dce4ee; }
+  .keys { color:#aab8c8; font-size:12px; line-height:1.6; }
+  .mobile-controls { display:none; align-items:center; justify-content:space-between; gap:18px; padding:12px 4px 2px; user-select:none; -webkit-user-select:none; touch-action:none; }
+  .dpad { display:grid; grid-template-columns:repeat(3,48px); grid-template-rows:repeat(3,44px); gap:3px; }
+  .mobile-controls button { touch-action:none; -webkit-tap-highlight-color:transparent; font-size:20px; font-weight:700; padding:0; background:#26384d; border:1px solid #8291a3; box-shadow:0 3px 0 #111b27; }
+  .mobile-controls button:active, .mobile-controls button.pressed { background:#b66a2c; transform:translateY(2px); box-shadow:0 1px 0 #111b27; }
+  .dpad button { border-radius:9px; }
+  .dpad .empty { visibility:hidden; }
+  .action-buttons { display:flex; align-items:center; gap:10px; }
+  .action-buttons button { width:64px; height:64px; border-radius:50%; font-size:12px; }
+  .action-buttons .attack-btn { background:#9b3e31; width:76px; height:76px; }
+  .action-buttons .special-btn { background:#345f9b; }
+  @media (pointer:coarse), (max-width:700px) {
+    body { align-items:flex-start; }
+    .wrap { padding:8px; }
+    .screen { border-width:2px; }
+    .mobile-controls { display:flex; }
+    .keys { font-size:11px; }
+    .hud { padding-top:7px; font-size:12px; }
+    .bar { width:76px; }
+  }
+  @media (orientation:landscape) and (max-height:520px) {
+    .wrap { width:min(100vw, 900px); padding:5px 10px; }
+    header { margin-bottom:4px; }
+    .mobile-controls { padding-top:5px; }
+    .dpad { grid-template-columns:repeat(3,42px); grid-template-rows:repeat(3,34px); }
+    .action-buttons button { width:52px; height:52px; }
+    .action-buttons .attack-btn { width:62px; height:62px; }
+  }
+  button { border:1px solid #6c7480; background:#263445; color:#fff; border-radius:6px; padding:7px 11px; cursor:pointer; }
+  button:hover { background:#34475d; }
+  .bar { display:inline-block; width:120px; height:10px; background:#452b31; border:1px solid #aeb8c2; vertical-align:middle; margin-left:5px; }
+  .fill { height:100%; width:100%; background:#e44e4e; }
+  .xp { background:#e9bd42; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>LEGACY OF GOKU — BROWSER PROTOTYPE</h1><div class="tag">Originele demo • Buu's Fury-geïnspireerde gameplay</div></header>
+  <div class="screen"><canvas id="game" width="480" height="320" aria-label="Speelbare game"></canvas></div>
+  <div class="hud">
+    <div>
+      <span id="hpText">HP 100/100</span><span class="bar"><span id="hpFill" class="fill" style="display:block"></span></span>
+      &nbsp; <span id="xpText">XP 0/50</span><span class="bar"><span id="xpFill" class="fill xp" style="display:block;width:0%"></span></span>
+    </div>
+    <div>Level <b id="level">1</b> · Verslagen <b id="kills">0</b></div>
+    <button id="restart">Opnieuw starten</button>
+  </div>
+  <div class="mobile-controls" id="mobileControls" aria-label="Touchbediening">
+    <div class="dpad">
+      <button class="empty" tabindex="-1"></button><button data-key="ArrowUp" aria-label="Omhoog">▲</button><button class="empty" tabindex="-1"></button>
+      <button data-key="ArrowLeft" aria-label="Links">◀</button><button class="empty" tabindex="-1"></button><button data-key="ArrowRight" aria-label="Rechts">▶</button>
+      <button class="empty" tabindex="-1"></button><button data-key="ArrowDown" aria-label="Omlaag">▼</button><button class="empty" tabindex="-1"></button>
+    </div>
+    <div class="action-buttons">
+      <button class="special-btn" id="dashTouch">DASH</button>
+      <button class="attack-btn" id="attackTouch">AANVAL</button>
+    </div>
+  </div>
+  <div class="keys">PC: WASD / pijltjes = bewegen · Spatie = aanvallen · Shift = dash. iPhone: gebruik de knoppen op het scherm.</div>
+</div>
+<script>
+(() => {
+const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const W=480,H=320, world={w:900,h:620};
+const keys={};
+let player, enemies, particles, camera, kills, gameOver, last=0, attackCooldown=0, dashCooldown=0, hitFlash=0;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rand=(a,b)=>a+Math.random()*(b-a);
+function reset(){
+  player={x:world.w/2,y:world.h/2,hp:100,maxHp:100,energy:100,xp:0,level:1,speed:115,dir:1,faceY:0,attack:0,anim:0,invuln:0};
+  enemies=[]; particles=[]; camera={x:0,y:0}; kills=0; gameOver=false; attackCooldown=0; dashCooldown=0;
+  for(let i=0;i<8;i++) spawnEnemy();
+  updateHud();
+}
+function spawnEnemy(){
+  let a=rand(0,Math.PI*2), d=rand(170,340);
+  enemies.push({x:clamp(player.x+Math.cos(a)*d,35,world.w-35),y:clamp(player.y+Math.sin(a)*d,35,world.h-35),hp:42,maxHp:42,speed:rand(34,48),attack:rand(.3,1),flash:0,dir:1});
+}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
+function drawGround(){
+  ctx.fillStyle='#47734a';ctx.fillRect(0,0,W,H);
+  let ox=-(camera.x%32), oy=-(camera.y%32);
+  for(let y=oy;y<H;y+=32) for(let x=ox;x<W;x+=32){
+    let wx=x+camera.x, wy=y+camera.y;
+    let n=(Math.floor(wx/32)*17+Math.floor(wy/32)*31)%7;
+    rect(x,y,31,31,n===0?'#4c7a4d':n===1?'#497448':'#4a764b');
+    if(n===2){rect(x+7,y+9,2,2,'#68905a');rect(x+23,y+24,2,2,'#38643e');}
+  }
+  // path and scattered rocks
+  ctx.fillStyle='#a99a70';ctx.fillRect(0,145-camera.y, W,30);
+  ctx.fillStyle='#b9aa7b';ctx.fillRect(190-camera.x,0,34,H);
+  for(let i=0;i<18;i++){
+    let x=(i*83+47)%world.w-camera.x, y=(i*57+29)%world.h-camera.y;
+    if(x>-8&&x<W+8&&y>-8&&y<H+8){rect(x,y,7,5,'#73796b');rect(x+1,y-2,4,3,'#939783');}
+  }
+}
+function drawTree(x,y){
+  let sx=x-camera.x, sy=y-camera.y;
+  rect(sx-3,sy+5,7,12,'#68472d');rect(sx-12,sy-7,25,17,'#245a37');rect(sx-8,sy-13,17,13,'#347346');rect(sx-5,sy-10,4,3,'#5b9852');
+}
+function drawActor(a,isPlayer){
+  let x=Math.round(a.x-camera.x), y=Math.round(a.y-camera.y);
+  // shadow
+  ctx.fillStyle='#17251b88';ctx.fillRect(x-7,y+8,15,4);
+  if(a.flash>0 || (isPlayer&&a.invuln>0&&Math.floor(performance.now()/80)%2===0)) ctx.globalAlpha=.5;
+  // boots and legs
+  rect(x-5,y+4,4,7,'#342b28');rect(x+1,y+4,4,7,'#342b28');
+  rect(x-5,y+8,5,3,isPlayer?'#263b85':'#493d37');rect(x+1,y+8,5,3,isPlayer?'#263b85':'#493d37');
+  // body
+  rect(x-7,y-5,14,12,isPlayer?'#e77b25':'#a34b42');
+  rect(x-8,y-2,3,7,isPlayer?'#e77b25':'#a34b42');rect(x+5,y-2,3,7,isPlayer?'#e77b25':'#a34b42');
+  rect(x-5,y-11,10,8,'#efc18f');
+  // spiky hair / enemy cap
+  if(isPlayer){
+    rect(x-6,y-15,12,5,'#171717');rect(x-8,y-13,4,4,'#171717');rect(x-3,y-19,4,5,'#171717');rect(x+2,y-18,4,5,'#171717');rect(x+5,y-14,4,4,'#171717');
+  } else {rect(x-6,y-15,12,5,'#302b28');rect(x-4,y-18,8,4,'#302b28');}
+  rect(x+(a.dir>=0?2:-4),y-8,2,2,'#201c1a');
+  if(isPlayer&&a.attack>0){
+    let dx=a.dir>=0?13:-25, dy=-4+a.faceY*5;
+    rect(x+dx,y+dy,13,5,'#fff0a1');rect(x+dx+3,y+dy-2,8,9,'#ffd34e');
+  }
+  ctx.globalAlpha=1;
+  if(!isPlayer){
+    ctx.fillStyle='#241f22';ctx.fillRect(x-9,y-22,18,3);
+    ctx.fillStyle='#d94f4f';ctx.fillRect(x-8,y-21,16*(a.hp/a.maxHp),1);
+  }
+}
+function burst(x,y,color,n=7){
+ for(let i=0;i<n;i++)particles.push({x,y,vx:rand(-65,65),vy:rand(-75,35),life:rand(.18,.42),max:.42,color});
+}
+function attack(){
+ if(gameOver||attackCooldown>0)return;
+ player.attack=.16;attackCooldown=.23;
+ let hit=false;
+ for(const e of enemies){
+  let dx=e.x-player.x,dy=e.y-player.y,dist=Math.hypot(dx,dy);
+  let inFront=dx*player.dir>-8;
+  if(dist<42&&inFront&&e.hp>0){
+   e.hp-=24+(player.level-1)*3;e.flash=.12;burst(e.x,e.y,'#ffd45a',8);hit=true;
+   if(e.hp<=0){kills++;player.xp+=22;burst(e.x,e.y,'#f3a64a',14);}
+  }
+ }
+ enemies=enemies.filter(e=>e.hp>0);
+ while(enemies.length<Math.min(10,6+player.level))spawnEnemy();
+ if(hit)player.energy=clamp(player.energy+4,0,100);
+ checkLevel();
+}
+function checkLevel(){
+ let need=player.level*50;
+ while(player.xp>=need){player.xp-=need;player.level++;player.maxHp+=12;player.hp=Math.min(player.maxHp,player.hp+25);player.speed+=3;need=player.level*50;burst(player.x,player.y,'#ffe36b',24);}
+}
+function update(dt){
+ if(gameOver)return;
+ attackCooldown=Math.max(0,attackCooldown-dt);dashCooldown=Math.max(0,dashCooldown-dt);player.attack=Math.max(0,player.attack-dt);player.invuln=Math.max(0,player.invuln-dt);
+ let mx=(keys['ArrowRight']||keys['d']?1:0)-(keys['ArrowLeft']||keys['a']?1:0);
+ let my=(keys['ArrowDown']||keys['s']?1:0)-(keys['ArrowUp']||keys['w']?1:0);
+ let len=Math.hypot(mx,my)||1;mx/=len;my/=len;
+ let speed=player.speed;
+ if((keys['Shift']||keys['ShiftLeft'])&&dashCooldown<=0&&(mx||my)){speed*=2.6;dashCooldown=.8;player.invuln=.18;burst(player.x,player.y,'#d7eaff',4);}
+ if(mx||my){player.x+=mx*speed*dt;player.y+=my*speed*dt;if(Math.abs(mx)>.1)player.dir=Math.sign(mx);player.faceY=my;player.anim+=dt*12;}
+ player.x=clamp(player.x,20,world.w-20);player.y=clamp(player.y,25,world.h-20);
+ for(const e of enemies){
+  e.flash=Math.max(0,e.flash-dt);e.attack-=dt;
+  let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;
+  if(d>22){e.x+=dx/d*e.speed*dt;e.y+=dy/d*e.speed*dt;if(Math.abs(dx)>2)e.dir=Math.sign(dx);}
+  else if(e.attack<=0&&player.invuln<=0){player.hp-=7;player.invuln=.55;e.attack=.9;burst(player.x,player.y,'#f06b55',5);if(player.hp<=0){player.hp=0;gameOver=true;}}
+ }
+ for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=100*dt;p.life-=dt;}
+ particles=particles.filter(p=>p.life>0);
+ camera.x=clamp(player.x-W/2,0,world.w-W);camera.y=clamp(player.y-H/2,0,world.h-H);
+ updateHud();
+}
+function updateHud(){
+ document.getElementById('hpText').textContent=`HP ${Math.ceil(player.hp)}/${player.maxHp}`;
+ document.getElementById('hpFill').style.width=`${100*player.hp/player.maxHp}%`;
+ document.getElementById('xpText').textContent=`XP ${player.xp}/${player.level*50}`;
+ document.getElementById('xpFill').style.width=`${100*player.xp/(player.level*50)}%`;
+ document.getElementById('level').textContent=player.level;document.getElementById('kills').textContent=kills;
+}
+function render(){
+ drawGround();
+ // trees positioned in world
+ for(let i=0;i<14;i++){let x=(i*137+55)%world.w,y=(i*97+42)%world.h;drawTree(x,y);}
+ let actors=[...enemies.map(e=>({a:e,p:false})),{a:player,p:true}].sort((a,b)=>a.a.y-b.a.y);
+ for(const o of actors)drawActor(o.a,o.p);
+ for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);rect(p.x-camera.x,p.y-camera.y,3,3,p.color);ctx.globalAlpha=1;}
+ // mini status / location
+ ctx.fillStyle='#101820cc';ctx.fillRect(7,7,132,22);ctx.fillStyle='#fff';ctx.font='8px monospace';ctx.fillText('WESTERN PLAINS  ·  AREA 1',13,21);
+ if(gameOver){ctx.fillStyle='#07101acc';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 22px monospace';ctx.fillText('KNOCKED OUT',W/2,H/2-8);ctx.font='10px monospace';ctx.fillText('Druk op Opnieuw starten',W/2,H/2+13);ctx.textAlign='left';}
+}
+function loop(t){let dt=Math.min((t-last)/1000||0,.033);last=t;update(dt);render();requestAnimationFrame(loop);}
+window.addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=true;if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();if(e.code==='Space')attack();});
+window.addEventListener('keyup',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false;});
+canvas.addEventListener('pointerdown',()=>attack());
+
+document.querySelectorAll('.dpad button[data-key]').forEach(btn=>{
+  const key=btn.dataset.key;
+  const down=e=>{e.preventDefault();keys[key]=true;btn.classList.add('pressed');try{btn.setPointerCapture(e.pointerId);}catch(_){}};
+  const up=e=>{e.preventDefault();keys[key]=false;btn.classList.remove('pressed');};
+  btn.addEventListener('pointerdown',down);
+  btn.addEventListener('pointerup',up);
+  btn.addEventListener('pointercancel',up);
+  btn.addEventListener('lostpointercapture',()=>{keys[key]=false;btn.classList.remove('pressed');});
+});
+const attackTouch=document.getElementById('attackTouch');
+let attackHold=null;
+const stopAttack=e=>{if(e)e.preventDefault();attackTouch.classList.remove('pressed');if(attackHold!==null){clearInterval(attackHold);attackHold=null;}};
+attackTouch.addEventListener('pointerdown',e=>{e.preventDefault();attackTouch.classList.add('pressed');try{attackTouch.setPointerCapture(e.pointerId);}catch(_){}attack();attackHold=setInterval(attack,240);});
+attackTouch.addEventListener('pointerup',stopAttack);
+attackTouch.addEventListener('pointercancel',stopAttack);
+attackTouch.addEventListener('lostpointercapture',stopAttack);
+const dashTouch=document.getElementById('dashTouch');
+dashTouch.addEventListener('pointerdown',e=>{
+  e.preventDefault();dashTouch.classList.add('pressed');
+  if(dashCooldown<=0){player.x=clamp(player.x+(player.dir||1)*55,20,world.w-20);player.invuln=.22;dashCooldown=.8;burst(player.x,player.y,'#d7eaff',8);}
+});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>dashTouch.addEventListener(ev,()=>dashTouch.classList.remove('pressed')));
+document.getElementById('restart').addEventListener('click',reset);
+reset();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
