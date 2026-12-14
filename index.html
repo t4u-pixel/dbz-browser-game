@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Legacy of Goku — Browser Prototype</title>
+<title>Legacy of Goku — Pixel RPG</title>
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
-  body { margin:0; background:#10151d; color:#f4f1e8; font-family:system-ui,Segoe UI,sans-serif; display:flex; min-height:100vh; align-items:center; justify-content:center; }
+  body { margin:0; background:radial-gradient(ellipse at 50% 0%,#26364b 0%,#111824 58%,#090e16 100%); color:#f4f1e8; font-family:system-ui,Segoe UI,sans-serif; display:flex; min-height:100vh; align-items:center; justify-content:center; }
   .wrap { width:min(100vw, 1040px); padding:14px; }
   header { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:0 0 10px; flex-wrap:wrap; }
-  h1 { font-size:clamp(17px,3vw,24px); margin:0; letter-spacing:.04em; }
-  .tag { color:#b9c5d5; font-size:12px; }
-  .screen { position:relative; border:3px solid #6c7480; border-radius:8px; overflow:hidden; background:#182b28; box-shadow:0 18px 55px #0009; }
+  h1 { font-size:clamp(17px,3vw,24px); margin:0; letter-spacing:.08em; color:#ffe3a0; text-shadow:0 2px 0 #713d21; }
+  .tag { color:#b9c5d5; font-size:12px; letter-spacing:.12em; }
+  .screen { position:relative; border:3px solid #b68b52; border-radius:10px; overflow:hidden; background:#182b28; box-shadow:0 0 0 3px #392a22,0 18px 55px #000b,0 0 35px #d18a3b22; }
   canvas { display:block; width:100%; height:auto; image-rendering:pixelated; image-rendering:crisp-edges; }
-  .hud { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:10px 2px 0; font-size:13px; color:#dce4ee; }
+  .hud { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; padding:12px; margin-top:10px; border:1px solid #46566b; border-radius:9px; background:linear-gradient(180deg,#1d2b3c,#111b29); font-size:13px; color:#dce4ee; box-shadow:inset 0 1px #ffffff0d; }
   .keys { color:#aab8c8; font-size:12px; line-height:1.6; }
   .mobile-controls { display:none; align-items:center; justify-content:space-between; gap:18px; padding:12px 4px 2px; user-select:none; -webkit-user-select:none; touch-action:none; }
   .dpad { display:grid; grid-template-columns:repeat(3,48px); grid-template-rows:repeat(3,44px); gap:3px; }
@@ -43,16 +43,16 @@
     .action-buttons button { width:52px; height:52px; }
     .action-buttons .attack-btn { width:62px; height:62px; }
   }
-  button { border:1px solid #6c7480; background:#263445; color:#fff; border-radius:6px; padding:7px 11px; cursor:pointer; }
+  button { border:1px solid #8e754f; background:linear-gradient(#3c4b60,#243246); color:#fff; border-radius:7px; padding:7px 11px; cursor:pointer; }
   button:hover { background:#34475d; }
   .bar { display:inline-block; width:120px; height:10px; background:#452b31; border:1px solid #aeb8c2; vertical-align:middle; margin-left:5px; }
-  .fill { height:100%; width:100%; background:#e44e4e; }
-  .xp { background:#e9bd42; }
+  .fill { height:100%; width:100%; background:linear-gradient(90deg,#d83f43,#ff7770); }
+  .xp { background:linear-gradient(90deg,#d89a24,#ffe36b); }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header><h1>LEGACY OF GOKU — BROWSER PROTOTYPE</h1><div class="tag">Originele demo • Buu's Fury-geïnspireerde gameplay</div></header>
+  <header><h1>LEGACY OF GOKU — PIXEL RPG</h1><div class="tag">WESTERN PLAINS • ADVENTURE BUILD</div></header>
   <div class="screen"><canvas id="game" width="480" height="320" aria-label="Speelbare game"></canvas></div>
   <div class="hud">
     <div>
@@ -95,52 +95,93 @@ function spawnEnemy(){
   enemies.push({x:clamp(player.x+Math.cos(a)*d,35,world.w-35),y:clamp(player.y+Math.sin(a)*d,35,world.h-35),hp:42,maxHp:42,speed:rand(34,48),attack:rand(.3,1),flash:0,dir:1});
 }
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
+function worldRect(x,y,w,h,c){rect(x-camera.x,y-camera.y,w,h,c);}
 function drawGround(){
-  ctx.fillStyle='#47734a';ctx.fillRect(0,0,W,H);
-  let ox=-(camera.x%32), oy=-(camera.y%32);
-  for(let y=oy;y<H;y+=32) for(let x=ox;x<W;x+=32){
-    let wx=x+camera.x, wy=y+camera.y;
-    let n=(Math.floor(wx/32)*17+Math.floor(wy/32)*31)%7;
-    rect(x,y,31,31,n===0?'#4c7a4d':n===1?'#497448':'#4a764b');
-    if(n===2){rect(x+7,y+9,2,2,'#68905a');rect(x+23,y+24,2,2,'#38643e');}
+  // Layered grass tiles with a softly varied pixel texture.
+  ctx.fillStyle='#477d4d';ctx.fillRect(0,0,W,H);
+  const ox=-(camera.x%24), oy=-(camera.y%24);
+  for(let y=oy;y<H;y+=24) for(let x=ox;x<W;x+=24){
+    const wx=Math.floor((x+camera.x)/24), wy=Math.floor((y+camera.y)/24);
+    const n=(wx*37+wy*19+wx*wy*3)%11;
+    rect(x,y,23,23,n<2?'#4b8250':n<5?'#477b4a':'#4a7e4c');
+    if(n===2||n===7){rect(x+5,y+7,2,2,'#79a85b');rect(x+16,y+17,2,2,'#315f3d');}
+    if(n===4){rect(x+10,y+4,2,3,'#5d914f');rect(x+18,y+9,2,2,'#376b41');}
   }
-  // path and scattered rocks
-  ctx.fillStyle='#a99a70';ctx.fillRect(0,145-camera.y, W,30);
-  ctx.fillStyle='#b9aa7b';ctx.fillRect(190-camera.x,0,34,H);
-  for(let i=0;i<18;i++){
-    let x=(i*83+47)%world.w-camera.x, y=(i*57+29)%world.h-camera.y;
-    if(x>-8&&x<W+8&&y>-8&&y<H+8){rect(x,y,7,5,'#73796b');rect(x+1,y-2,4,3,'#939783');}
+  // Distant hills at the edge of the visible map.
+  ctx.fillStyle='#386b47';
+  for(let i=0;i<7;i++){
+    const x=(i*105-camera.x*.32)%620-70;
+    ctx.beginPath();ctx.moveTo(x,75-camera.y*.12);ctx.lineTo(x+45,28-camera.y*.12);ctx.lineTo(x+105,75-camera.y*.12);ctx.fill();
+  }
+  // Winding sandy trail, drawn in world coordinates.
+  ctx.lineCap='butt';ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(-20-camera.x,170-camera.y);ctx.bezierCurveTo(170-camera.x,125-camera.y,245-camera.x,245-camera.y,430-camera.x,205-camera.y);ctx.bezierCurveTo(590-camera.x,165-camera.y,710-camera.x,250-camera.y,940-camera.x,215-camera.y);
+  ctx.strokeStyle='#8c7953';ctx.lineWidth=39;ctx.stroke();ctx.strokeStyle='#c2a777';ctx.lineWidth=31;ctx.stroke();
+  ctx.strokeStyle='#d3bd8e';ctx.lineWidth=2;ctx.setLineDash([5,12]);ctx.stroke();ctx.setLineDash([]);
+  // Pebbles, flowers and tufts are fixed to the world grid.
+  for(let i=0;i<54;i++){
+    const x=(i*73+29)%world.w-camera.x,y=(i*47+17)%world.h-camera.y;
+    if(x<-5||x>W+5||y<-5||y>H+5)continue;
+    const n=i%4;
+    if(n===0){rect(x,y,4,3,'#a4a17e');rect(x+1,y-1,2,2,'#d0c49b');}
+    else if(n===1){rect(x,y,2,5,'#37683e');rect(x-2,y+1,2,2,'#78a958');rect(x+2,y-1,2,2,'#78a958');}
+    else if(n===2){rect(x,y,2,2,'#f1d77c');rect(x-1,y+2,4,2,'#e6c45f');}
+    else {rect(x,y,3,2,'#8cb36a');rect(x+2,y-2,2,2,'#a7c477');}
   }
 }
 function drawTree(x,y){
-  let sx=x-camera.x, sy=y-camera.y;
-  rect(sx-3,sy+5,7,12,'#68472d');rect(sx-12,sy-7,25,17,'#245a37');rect(sx-8,sy-13,17,13,'#347346');rect(sx-5,sy-10,4,3,'#5b9852');
+  const sx=Math.round(x-camera.x),sy=Math.round(y-camera.y);
+  if(sx<-34||sx>W+34||sy<-45||sy>H+40)return;
+  // Ground shadow and layered canopy give the trees a chunky 16-bit look.
+  ctx.fillStyle='#17291d66';ctx.beginPath();ctx.ellipse(sx,sy+14,17,6,0,0,Math.PI*2);ctx.fill();
+  rect(sx-4,sy-1,8,17,'#68472d');rect(sx-2,sy+1,3,13,'#98613a');
+  rect(sx-15,sy-15,30,20,'#245a37');rect(sx-12,sy-23,24,17,'#2e6c3e');
+  rect(sx-7,sy-29,15,12,'#397b45');rect(sx-12,sy-13,8,7,'#3f8548');rect(sx+5,sy-10,9,7,'#1d5134');
+  rect(sx-7,sy-22,5,4,'#70a956');rect(sx+3,sy-26,5,3,'#5a984d');rect(sx-14,sy-8,4,3,'#6da451');
+  rect(sx-2,sy-2,3,2,'#a2bf62');
 }
 function drawActor(a,isPlayer){
-  let x=Math.round(a.x-camera.x), y=Math.round(a.y-camera.y);
-  // shadow
-  ctx.fillStyle='#17251b88';ctx.fillRect(x-7,y+8,15,4);
-  if(a.flash>0 || (isPlayer&&a.invuln>0&&Math.floor(performance.now()/80)%2===0)) ctx.globalAlpha=.5;
-  // boots and legs
-  rect(x-5,y+4,4,7,'#342b28');rect(x+1,y+4,4,7,'#342b28');
-  rect(x-5,y+8,5,3,isPlayer?'#263b85':'#493d37');rect(x+1,y+8,5,3,isPlayer?'#263b85':'#493d37');
-  // body
-  rect(x-7,y-5,14,12,isPlayer?'#e77b25':'#a34b42');
-  rect(x-8,y-2,3,7,isPlayer?'#e77b25':'#a34b42');rect(x+5,y-2,3,7,isPlayer?'#e77b25':'#a34b42');
-  rect(x-5,y-11,10,8,'#efc18f');
-  // spiky hair / enemy cap
-  if(isPlayer){
-    rect(x-6,y-15,12,5,'#171717');rect(x-8,y-13,4,4,'#171717');rect(x-3,y-19,4,5,'#171717');rect(x+2,y-18,4,5,'#171717');rect(x+5,y-14,4,4,'#171717');
-  } else {rect(x-6,y-15,12,5,'#302b28');rect(x-4,y-18,8,4,'#302b28');}
-  rect(x+(a.dir>=0?2:-4),y-8,2,2,'#201c1a');
+  const x=Math.round(a.x-camera.x),y=Math.round(a.y-camera.y);
+  const step=Math.floor((a.anim||0)*2)%2, moving=!!(a.anim&&step);
+  // soft contact shadow
+  ctx.fillStyle='#14251b88';ctx.beginPath();ctx.ellipse(x,y+12,10,4,0,0,Math.PI*2);ctx.fill();
+  const flicker=isPlayer&&a.invuln>0&&Math.floor(performance.now()/75)%2===0;
+  if(a.flash>0||flicker)ctx.globalAlpha=.48;
   if(isPlayer&&a.attack>0){
-    let dx=a.dir>=0?13:-25, dy=-4+a.faceY*5;
-    rect(x+dx,y+dy,13,5,'#fff0a1');rect(x+dx+3,y+dy-2,8,9,'#ffd34e');
+    ctx.fillStyle='#ffe68a55';ctx.beginPath();ctx.ellipse(x,y-2,19,21,0,0,Math.PI*2);ctx.fill();
+  }
+  // Boots and animated legs.
+  const pants=isPlayer?'#243f91':'#493d37',skin=isPlayer?'#f0c39a':'#d99b77';
+  rect(x-6,y+5+(moving?-1:0),5,7,pants);rect(x+1,y+5+(moving?1:0),5,7,pants);
+  rect(x-7+(moving?1:0),y+10,6,3,isPlayer?'#26304d':'#29252b');rect(x+1-(moving?1:0),y+10,6,3,isPlayer?'#26304d':'#29252b');
+  // Arms behind the gi.
+  rect(x-10,y-4,4,10,isPlayer?'#e77b25':'#a34b42');rect(x+6,y-4,4,10,isPlayer?'#e77b25':'#a34b42');
+  rect(x-10,y+3,4,3,skin);rect(x+6,y+3,4,3,skin);
+  // Torso, gi folds, belt and wristbands.
+  rect(x-8,y-7,16,14,isPlayer?'#ed7627':'#a34b42');
+  rect(x-8,y-3,3,8,isPlayer?'#ff9b3c':'#c96a55');rect(x+5,y-5,3,10,isPlayer?'#c95420':'#793b39');
+  rect(x-8,y+3,16,3,isPlayer?'#243f91':'#42323a');rect(x-2,y+3,5,3,'#f1d35c');
+  rect(x-10,y-2,3,5,isPlayer?'#244caa':'#6d3540');rect(x+7,y-2,3,5,isPlayer?'#244caa':'#6d3540');
+  // Neck and face.
+  rect(x-3,y-11,6,5,skin);rect(x-6,y-17,12,10,skin);rect(x-6,y-12,12,3,isPlayer?'#e8ad83':'#c47d64');
+  // Hair / enemy headgear with highlights.
+  if(isPlayer){
+    rect(x-7,y-20,14,6,'#17151b');rect(x-9,y-17,5,5,'#17151b');rect(x+4,y-17,5,5,'#17151b');
+    rect(x-6,y-24,5,7,'#17151b');rect(x-2,y-27,5,9,'#17151b');rect(x+3,y-24,5,7,'#17151b');
+    rect(x-4,y-25,2,3,'#51404a');rect(x+3,y-22,2,2,'#51404a');
+  }else{
+    rect(x-7,y-20,14,6,'#342b30');rect(x-5,y-23,10,5,'#342b30');rect(x-3,y-25,6,3,'#51404a');
+  }
+  // Eyes and nose, facing direction.
+  rect(x+(a.dir>=0?2:-4),y-13,2,2,'#211b20');rect(x+(a.dir>=0?4:-2),y-10,1,1,'#a76d58');
+  if(isPlayer&&a.attack>0){
+    const dx=a.dir>=0?12:-25,dy=-5+(a.faceY||0)*5;
+    ctx.fillStyle='#fff4a8';ctx.beginPath();ctx.ellipse(x+dx+7,y+dy,12,7,0,0,Math.PI*2);ctx.fill();
+    rect(x+dx,y+dy-2,14,5,'#fff0a1');rect(x+dx+4,y+dy-4,7,9,'#ffd34e');rect(x+dx+6,y+dy-2,4,5,'#fff9d8');
   }
   ctx.globalAlpha=1;
   if(!isPlayer){
-    ctx.fillStyle='#241f22';ctx.fillRect(x-9,y-22,18,3);
-    ctx.fillStyle='#d94f4f';ctx.fillRect(x-8,y-21,16*(a.hp/a.maxHp),1);
+    ctx.fillStyle='#18202a';ctx.fillRect(x-10,y-31,20,4);ctx.fillStyle='#e64e54';ctx.fillRect(x-9,y-30,18*(a.hp/a.maxHp),2);
   }
 }
 function burst(x,y,color,n=7){
@@ -198,12 +239,12 @@ function updateHud(){
 function render(){
  drawGround();
  // trees positioned in world
- for(let i=0;i<14;i++){let x=(i*137+55)%world.w,y=(i*97+42)%world.h;drawTree(x,y);}
+ for(let i=0;i<25;i++){let x=(i*137+55)%world.w,y=(i*97+42)%world.h;drawTree(x,y);}
  let actors=[...enemies.map(e=>({a:e,p:false})),{a:player,p:true}].sort((a,b)=>a.a.y-b.a.y);
  for(const o of actors)drawActor(o.a,o.p);
  for(const p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);rect(p.x-camera.x,p.y-camera.y,3,3,p.color);ctx.globalAlpha=1;}
  // mini status / location
- ctx.fillStyle='#101820cc';ctx.fillRect(7,7,132,22);ctx.fillStyle='#fff';ctx.font='8px monospace';ctx.fillText('WESTERN PLAINS  ·  AREA 1',13,21);
+ ctx.fillStyle='#101820d9';ctx.fillRect(7,7,145,24);ctx.strokeStyle='#d3b16f';ctx.strokeRect(7.5,7.5,144,23);ctx.fillStyle='#ffe4a0';ctx.font='bold 8px monospace';ctx.fillText('WESTERN PLAINS  ·  AREA 1',14,22);
  if(gameOver){ctx.fillStyle='#07101acc';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 22px monospace';ctx.fillText('KNOCKED OUT',W/2,H/2-8);ctx.font='10px monospace';ctx.fillText('Druk op Opnieuw starten',W/2,H/2+13);ctx.textAlign='left';}
 }
 function loop(t){let dt=Math.min((t-last)/1000||0,.033);last=t;update(dt);render();requestAnimationFrame(loop);}
