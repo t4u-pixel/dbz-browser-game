@@ -1,1 +1,1 @@
-Vervang de bestaande index.html in dbz-browser-game met deze versie. Commit direct naar main. GitHub Pages publiceert daarna automatisch.
+Nieuwe versie met verschillende pixel-sprites voor voor-, achter-, linker- en rechteraanzicht en een 2-frame loopanimatie. Vervang index.html in repository dbz-browser-game en commit naar main.

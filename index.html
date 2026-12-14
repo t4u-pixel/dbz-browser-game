@@ -49,23 +49,38 @@ function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y
 function drawGround(){ctx.fillStyle='#477d4d';ctx.fillRect(0,0,W,H);let ox=-(camera.x%24),oy=-(camera.y%24);for(let y=oy;y<H;y+=24)for(let x=ox;x<W;x+=24){let wx=Math.floor((x+camera.x)/24),wy=Math.floor((y+camera.y)/24),n=((wx*37+wy*19+wx*wy*3)%11+11)%11;rect(x,y,23,23,n<2?'#4b8250':n<5?'#477b4a':'#4a7e4c');if(n===2||n===7){rect(x+5,y+7,2,2,'#79a85b');rect(x+16,y+17,2,2,'#315f3d')}}ctx.beginPath();ctx.moveTo(-20-camera.x,170-camera.y);ctx.bezierCurveTo(170-camera.x,125-camera.y,245-camera.x,245-camera.y,430-camera.x,205-camera.y);ctx.bezierCurveTo(590-camera.x,165-camera.y,710-camera.x,250-camera.y,940-camera.x,215-camera.y);ctx.strokeStyle='#8c7953';ctx.lineWidth=39;ctx.stroke();ctx.strokeStyle='#c2a777';ctx.lineWidth=31;ctx.stroke();ctx.strokeStyle='#d3bd8e';ctx.lineWidth=2;ctx.setLineDash([5,12]);ctx.stroke();ctx.setLineDash([]);for(let i=0;i<44;i++){let x=(i*73+29)%world.w-camera.x,y=(i*47+17)%world.h-camera.y;if(x>-5&&x<W+5&&y>-5&&y<H+5){rect(x,y,3,3,i%2?'#e6c45f':'#8cb36a')}}}
 function drawTree(x,y){let sx=Math.round(x-camera.x),sy=Math.round(y-camera.y);if(sx<-34||sx>W+34||sy<-45||sy>H+40)return;ctx.fillStyle='#17291d66';ctx.beginPath();ctx.ellipse(sx,sy+14,17,6,0,0,Math.PI*2);ctx.fill();rect(sx-4,sy-1,8,17,'#68472d');rect(sx-2,sy+1,3,13,'#98613a');rect(sx-15,sy-15,30,20,'#245a37');rect(sx-12,sy-23,24,17,'#2e6c3e');rect(sx-7,sy-29,15,12,'#397b45');rect(sx-12,sy-13,8,7,'#3f8548');rect(sx+5,sy-10,9,7,'#1d5134');rect(sx-7,sy-22,5,4,'#70a956')}
 function drawActor(a,isPlayer){
- const x=Math.round(a.x-camera.x),y=Math.round(a.y-camera.y),f=a.facing||'down',moving=!!a.moving,step=Math.floor((a.anim||0)*3)%2,bob=moving&&step?1:0;
- const gi=isPlayer?'#ed7627':'#a34b42',light=isPlayer?'#ffad4c':'#d27760',dark=isPlayer?'#bd4b1d':'#743b37',skin=isPlayer?'#f0c39a':'#d99b77',pants=isPlayer?'#243f91':'#493d37';
- ctx.fillStyle='#14251b99';ctx.beginPath();ctx.ellipse(x,y+13,10,4,0,0,Math.PI*2);ctx.fill();
- if(a.flash>0||(isPlayer&&a.invuln>0&&Math.floor(performance.now()/75)%2===0))ctx.globalAlpha=.5;
- // Front, back and profile have intentionally different silhouettes.
- if(f==='up'){
-   rect(x-6,y+5+(step?1:0),5,8,pants);rect(x+1,y+5+(step?0:1),5,8,pants);
-   rect(x-10,y-5-bob,4,11,dark);rect(x+6,y-5+bob,4,11,dark);rect(x-8,y-8,16,16,gi);rect(x-6,y-6,12,10,light);rect(x-2,y-7,4,12,dark);rect(x-8,y+5,16,3,'#243f91');
-   // Back of head: no eyes, no face; unmistakable rear hair spikes.
-   rect(x-6,y-13,12,5,skin);rect(x-8,y-19,16,9,'#17151b');rect(x-11,y-17,6,8,'#17151b');rect(x+5,y-17,6,8,'#17151b');rect(x-7,y-24,5,9,'#17151b');rect(x-3,y-30,6,12,'#17151b');rect(x+3,y-25,5,10,'#17151b');rect(x-4,y-24,3,3,'#51404a');
- }else if(f==='down'){
-   rect(x-6,y+5+(step?1:-1),5,8,pants);rect(x+1,y+5+(step?-1:1),5,8,pants);rect(x-10,y-4,4,10,gi);rect(x+6,y-4,4,10,gi);rect(x-10,y+3,4,3,skin);rect(x+6,y+3,4,3,skin);rect(x-8,y-7,16,14,gi);rect(x-7,y-4,4,8,light);rect(x+4,y-5,4,9,dark);rect(x-8,y+5,16,3,'#243f91');rect(x-2,y+5,4,3,'#f1d35c');rect(x-3,y-11,6,5,skin);rect(x-6,y-17,12,10,skin);rect(x-6,y-12,12,3,'#e8ad83');rect(x-8,y-20,16,5,'#17151b');rect(x-10,y-17,5,6,'#17151b');rect(x+5,y-17,5,6,'#17151b');rect(x-7,y-24,5,7,'#17151b');rect(x-2,y-28,5,10,'#17151b');rect(x+3,y-24,5,7,'#17151b');rect(x-4,y-12,2,2,'#211b20');rect(x+2,y-12,2,2,'#211b20');rect(x-1,y-9,2,2,'#a76d58');
- }else{
-   const s=f==='right'?1:-1;rect(x-5+(step?2:-1),y+5,7,8,pants);rect(x-2-(step?1:-2),y+8,7,5,'#182c62');rect(x-s*7-2,y-4,4,10,dark);rect(x-s*7-2,y+3,4,3,skin);rect(x-5,y-7,10,14,gi);rect(x-s*4,y-5,3,10,light);rect(x+s*2,y-4,3,9,dark);rect(x-5,y+5,10,3,'#243f91');rect(x-1,y+5,4,3,'#f1d35c');rect(x-s*2,y-11,5,5,skin);rect(x-s*4,y-17,9,10,skin);rect(x-s*4,y-12,9,3,'#e8ad83');rect(x-s*5,y-20,12,6,'#17151b');rect(x-s*8,y-18,6,5,'#17151b');rect(x-s*3,y-25,5,8,'#17151b');rect(x+s,y-28,5,10,'#17151b');rect(x+s*4,y-23,5,7,'#17151b');rect(x+s*2,y-13,2,2,'#211b20');rect(x+s*4,y-10,2,1,'#a76d58');
+ const x=Math.round(a.x-camera.x),y=Math.round(a.y-camera.y);
+ const facing=a.facing||'down', moving=!!a.moving, frame=moving?(Math.floor((a.anim||0)*5)%2):0;
+ if(!isPlayer){
+   const skin='#d99b77',shirt='#a34b42',dark='#342b30';
+   ctx.fillStyle='#14251b99';ctx.beginPath();ctx.ellipse(x,y+12,9,4,0,0,Math.PI*2);ctx.fill();
+   rect(x-5,y+4+(frame?1:0),4,7,'#493d37');rect(x+1,y+4+(frame?0:1),4,7,'#493d37');
+   rect(x-7,y-7,14,13,shirt);rect(x-6,y-16,12,10,skin);rect(x-7,y-19,14,5,dark);
+   rect(x-2,y-13,2,2,'#211b20');rect(x+3,y-13,2,2,'#211b20');
+   ctx.fillStyle='#18202a';ctx.fillRect(x-10,y-29,20,4);ctx.fillStyle='#e64e54';ctx.fillRect(x-9,y-28,18*(a.hp/a.maxHp),2);return;
  }
- if(isPlayer&&a.attack>0){let ax=x,ay=y-3;if(f==='up')ay=y-29;else if(f==='down')ay=y+20;else ax=x+(f==='right'?24:-24);ctx.fillStyle='#fff4a8';ctx.beginPath();ctx.ellipse(ax,ay,10,7,0,0,Math.PI*2);ctx.fill();rect(ax-5,ay-2,10,4,'#ffd34e');rect(ax-2,ay-4,4,8,'#fff9d8')}
- ctx.globalAlpha=1;if(!isPlayer){ctx.fillStyle='#18202a';ctx.fillRect(x-10,y-31,20,4);ctx.fillStyle='#e64e54';ctx.fillRect(x-9,y-30,18*(a.hp/a.maxHp),2)}
+ const sprites={
+ down:['.......HH.......','.....HHHHHH.....','....HHHHHHHH....','...HHHHHHHHHH...','...HHHSSSSHHH...','...HHSSSSSSHH...','...HSSSKSKSSH...','...HSSSSSSSSH...','....SSSSSSSS....','.....SWWWS......','....OOOOOOOO....','...OLOOOOOOLO...','...OLOOOOOOLO...','....OOOOOOOO....','....OODOODO.....','...BBBYYBBB.....','...BBYYYYBB.....','....BB..BB......','...BB....BB.....','...DD....DD.....','...DD....DD.....','....D....D......'],
+ up:['.......HH.......','.....HHHHHH.....','....HHHHHHHH....','...HHHHHHHHHH...','..HHHHHHHHHHHH..','..HHHHHHHHHHHH..','...HHHHHHHHHH...','....SSSSSSSS....','...SSSSSSSSSS...','....OOOOOOOO....','...OLOOOOOOLO...','...OLOORROOLO...','....OOOOOOOO....','....OODOODO.....','...BBBYYBBB.....','...BBYYYYBB.....','....BB..BB......','...BB....BB.....','...DD....DD.....','...DD....DD.....','....D....D......','................'],
+ left:['......HHHH......','....HHHHHHHH....','...HHHHHHHHHH...','...HHHHHHHHHH...','....HHSSSSHHH...','....HSSSSSSHH...','....HSSKSSSS....','.....SSSSSSS....','......SSSSSS....','.....OOOOOO.....','....OLOOOO......','...OLOOOOO......','...OOOOOO.......','....OOODO.......','...BBBYY........','...BBYYY........','....BB..........','...BB...........','...DD...........','...DD...........','....D............','................'],
+ right:['......HHHH......','....HHHHHHHH....','...HHHHHHHHHH...','...HHHHHHHHHH...','...HHHSSSSHH....','...HHSSSSSSH....','....SSSSKSSH....','....SSSSSSS.....','....SSSSSS......','.....OOOOOO.....','......OOOOL.....','.......OOOOLO...','........OOOOO...','........ODOOO...','.........YYBBB..','.........YYYBB..','...........BB...','............BB..','............DD..','............DD..','.............D..','................']
+ };
+ const colors={H:'#17131d',S:'#f0bd91',K:'#211820',W:'#fff0d6',O:'#ee7628',L:'#ffad4c',R:'#c94c22',D:'#243c82',B:'#1d3473',Y:'#f3d45c'};
+ const rows=sprites[facing]||sprites.down, scale=1.45, left=x-12, top=y-29;
+ ctx.fillStyle='#14251b99';ctx.beginPath();ctx.ellipse(x,y+12,10,4,0,0,Math.PI*2);ctx.fill();
+ if(a.flash>0||(a.invuln>0&&Math.floor(performance.now()/75)%2===0))ctx.globalAlpha=.48;
+ for(let row=0;row<rows.length;row++){
+   const line=rows[row];
+   for(let col=0;col<line.length;col++){
+     const ch=line[col];if(ch==='.')continue;
+     let px=left+col*scale,py=top+row*scale;
+     if(moving&&row>=18&&row<=20){if(frame===1&&col<8)px-=1.4;if(frame===0&&col>8)px+=1.4}
+     rect(px,py,scale,scale,colors[ch]||'#fff');
+   }
+ }
+ if(facing==='down'||facing==='up'){rect(x-1,y-4,2,3,'#f8e6c6');rect(x-1,y+4,2,2,'#f3d45c')}
+ if(a.attack>0){let ax=x,ay=y-3;if(facing==='up')ay=y-31;else if(facing==='down')ay=y+21;else ax=x+(facing==='right'?24:-24);ctx.fillStyle='#fff4a8';ctx.beginPath();ctx.ellipse(ax,ay,11,7,0,0,Math.PI*2);ctx.fill();rect(ax-5,ay-2,10,4,'#ffd34e');rect(ax-2,ay-4,4,8,'#fff9d8')}
+ ctx.globalAlpha=1;
 }
 function burst(x,y,color,n=7){for(let i=0;i<n;i++)particles.push({x,y,vx:rand(-65,65),vy:rand(-75,35),life:rand(.18,.42),max:.42,color})}
 function attack(){if(gameOver||attackCooldown>0)return;player.attack=.16;attackCooldown=.23;for(const e of enemies){let dx=e.x-player.x,dy=e.y-player.y,dist=Math.hypot(dx,dy),front=player.facing==='up'?dy<8:player.facing==='down'?dy>-8:player.facing==='right'?dx>-8:dx<8;if(dist<42&&front&&e.hp>0){e.hp-=24+(player.level-1)*3;e.flash=.12;burst(e.x,e.y,'#ffd45a',8);if(e.hp<=0){kills++;player.xp+=22;burst(e.x,e.y,'#f3a64a',14)}}}enemies=enemies.filter(e=>e.hp>0);while(enemies.length<Math.min(10,6+player.level))spawnEnemy();checkLevel()}
