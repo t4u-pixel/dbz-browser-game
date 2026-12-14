@@ -40,7 +40,6 @@ button{border:1px solid #8e754f;background:linear-gradient(#3c4b60,#243246);colo
 <script>
 (()=>{
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
-const gokuSheet=new Image();gokuSheet.src='goku-sprites.png';
 const W=480,H=320,world={w:900,h:620},keys={};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
 let player,enemies,particles,camera,kills,gameOver,last=0,attackCooldown=0,dashCooldown=0;
@@ -49,32 +48,33 @@ function spawnEnemy(){let a=rand(0,Math.PI*2),d=rand(170,340);enemies.push({x:cl
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
 function drawGround(){ctx.fillStyle='#477d4d';ctx.fillRect(0,0,W,H);let ox=-(camera.x%24),oy=-(camera.y%24);for(let y=oy;y<H;y+=24)for(let x=ox;x<W;x+=24){let wx=Math.floor((x+camera.x)/24),wy=Math.floor((y+camera.y)/24),n=((wx*37+wy*19+wx*wy*3)%11+11)%11;rect(x,y,23,23,n<2?'#4b8250':n<5?'#477b4a':'#4a7e4c');if(n===2||n===7){rect(x+5,y+7,2,2,'#79a85b');rect(x+16,y+17,2,2,'#315f3d')}}ctx.beginPath();ctx.moveTo(-20-camera.x,170-camera.y);ctx.bezierCurveTo(170-camera.x,125-camera.y,245-camera.x,245-camera.y,430-camera.x,205-camera.y);ctx.bezierCurveTo(590-camera.x,165-camera.y,710-camera.x,250-camera.y,940-camera.x,215-camera.y);ctx.strokeStyle='#8c7953';ctx.lineWidth=39;ctx.stroke();ctx.strokeStyle='#c2a777';ctx.lineWidth=31;ctx.stroke();ctx.strokeStyle='#d3bd8e';ctx.lineWidth=2;ctx.setLineDash([5,12]);ctx.stroke();ctx.setLineDash([]);for(let i=0;i<44;i++){let x=(i*73+29)%world.w-camera.x,y=(i*47+17)%world.h-camera.y;if(x>-5&&x<W+5&&y>-5&&y<H+5){rect(x,y,3,3,i%2?'#e6c45f':'#8cb36a')}}}
 function drawTree(x,y){let sx=Math.round(x-camera.x),sy=Math.round(y-camera.y);if(sx<-34||sx>W+34||sy<-45||sy>H+40)return;ctx.fillStyle='#17291d66';ctx.beginPath();ctx.ellipse(sx,sy+14,17,6,0,0,Math.PI*2);ctx.fill();rect(sx-4,sy-1,8,17,'#68472d');rect(sx-2,sy+1,3,13,'#98613a');rect(sx-15,sy-15,30,20,'#245a37');rect(sx-12,sy-23,24,17,'#2e6c3e');rect(sx-7,sy-29,15,12,'#397b45');rect(sx-12,sy-13,8,7,'#3f8548');rect(sx+5,sy-10,9,7,'#1d5134');rect(sx-7,sy-22,5,4,'#70a956')}
+const gokuSheet = new Image();
+gokuSheet.src = 'goku-sprites.png';
+
 function drawActor(a,isPlayer){
- const x=Math.round(a.x-camera.x),y=Math.round(a.y-camera.y);
- const facing=a.facing||'down',moving=!!a.moving;
- const row={down:0,up:1,left:2,right:3}[facing]??0;
- const frame=moving?(Math.floor((a.anim||0)*0.7)%4):1;
- ctx.fillStyle='#14251b99';ctx.beginPath();ctx.ellipse(x,y+12,isPlayer?11:9,4,0,0,Math.PI*2);ctx.fill();
+ const x=Math.round(a.x-camera.x), y=Math.round(a.y-camera.y);
  if(!isPlayer){
    const skin='#d99b77',shirt='#a34b42',dark='#342b30';
-   rect(x-5,y+4+(moving&&frame===0?1:0),4,7,'#493d37');rect(x+1,y+4+(moving&&frame===2?1:0),4,7,'#493d37');
+   ctx.fillStyle='#14251b99';ctx.beginPath();ctx.ellipse(x,y+12,9,4,0,0,Math.PI*2);ctx.fill();
+   rect(x-5,y+4,4,7,'#493d37');rect(x+1,y+4,4,7,'#493d37');
    rect(x-7,y-7,14,13,shirt);rect(x-6,y-16,12,10,skin);rect(x-7,y-19,14,5,dark);
    rect(x-2,y-13,2,2,'#211b20');rect(x+3,y-13,2,2,'#211b20');
    ctx.fillStyle='#18202a';ctx.fillRect(x-10,y-29,20,4);ctx.fillStyle='#e64e54';ctx.fillRect(x-9,y-28,18*(a.hp/a.maxHp),2);return;
  }
+ const directionRows={down:0,right:1,left:2,up:3};
+ const row=directionRows[a.facing]??0;
+ const frame=a.moving?Math.floor((a.anim||0)*9)%4:0;
+ ctx.fillStyle='#14251b99';ctx.beginPath();ctx.ellipse(x,y+12,10,4,0,0,Math.PI*2);ctx.fill();
  if(gokuSheet.complete&&gokuSheet.naturalWidth){
-   if(a.flash>0||(a.invuln>0&&Math.floor(performance.now()/75)%2===0))ctx.globalAlpha=.48;
-   // Each direction has its own four-frame animated pixel sprite sequence from the visual concept.
-   ctx.drawImage(gokuSheet,frame*64,row*120,64,120,x-16,y-58,32,60);
-   ctx.globalAlpha=1;
+   ctx.drawImage(gokuSheet,frame*32,row*32,32,32,x-16,y-30,32,32);
  }else{
-   // Brief fallback while the sprite sheet loads.
-   rect(x-7,y-8,14,16,'#ed7627');rect(x-6,y-19,12,12,'#17131d');
+   rect(x-6,y-7,12,14,'#ed7627');rect(x-6,y-20,12,12,'#17131d');rect(x-5,y+7,5,8,'#243c82');rect(x+1,y+7,5,8,'#243c82');
  }
  if(a.attack>0){
-   let ax=x,ay=y-3;if(facing==='up')ay=y-34;else if(facing==='down')ay=y+22;else ax=x+(facing==='right'?25:-25);
-   ctx.fillStyle='#fff4a8';ctx.beginPath();ctx.ellipse(ax,ay,11,7,0,0,Math.PI*2);ctx.fill();
-   rect(ax-5,ay-2,10,4,'#ffd34e');rect(ax-2,ay-4,4,8,'#fff9d8');
+   let ax=x,ay=y-3;
+   if(a.facing==='up')ay=y-29;else if(a.facing==='down')ay=y+21;else ax=x+(a.facing==='right'?23:-23);
+   ctx.fillStyle='#fff4a8';ctx.beginPath();ctx.ellipse(ax,ay,10,6,0,0,Math.PI*2);ctx.fill();
+   rect(ax-4,ay-2,8,4,'#ffd34e');
  }
 }
 function burst(x,y,color,n=7){for(let i=0;i<n;i++)particles.push({x,y,vx:rand(-65,65),vy:rand(-75,35),life:rand(.18,.42),max:.42,color})}

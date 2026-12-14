@@ -1,1 +1,1 @@
-Upload beide bestanden in de hoofdmap van dbz-browser-game: index.html (vervang bestaand) en goku-sprites.png (nieuw/vervang bestaand). De sprite-sheet bevat 4 frames per richting; de loopcyclus draait op circa 8 frames per seconde. Commit rechtstreeks naar main.
+Buu’s Fury Goku-sprites uit de door jou aangeleverde sprite-sheet. Upload beide bestanden naar de hoofdmap van dbz-browser-game: vervang index.html en voeg/vervang goku-sprites.png. Commit rechtstreeks naar main.
