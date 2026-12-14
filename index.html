@@ -53,7 +53,7 @@ function drawActor(a,isPlayer){
  const x=Math.round(a.x-camera.x),y=Math.round(a.y-camera.y);
  const facing=a.facing||'down',moving=!!a.moving;
  const row={down:0,up:1,left:2,right:3}[facing]??0;
- const frame=moving?(Math.floor((a.anim||0)*5)%3):1;
+ const frame=moving?(Math.floor((a.anim||0)*0.7)%4):1;
  ctx.fillStyle='#14251b99';ctx.beginPath();ctx.ellipse(x,y+12,isPlayer?11:9,4,0,0,Math.PI*2);ctx.fill();
  if(!isPlayer){
    const skin='#d99b77',shirt='#a34b42',dark='#342b30';
@@ -64,7 +64,7 @@ function drawActor(a,isPlayer){
  }
  if(gokuSheet.complete&&gokuSheet.naturalWidth){
    if(a.flash>0||(a.invuln>0&&Math.floor(performance.now()/75)%2===0))ctx.globalAlpha=.48;
-   // Each direction has its own three-frame pixel sprite sequence from the visual concept.
+   // Each direction has its own four-frame animated pixel sprite sequence from the visual concept.
    ctx.drawImage(gokuSheet,frame*64,row*120,64,120,x-16,y-58,32,60);
    ctx.globalAlpha=1;
  }else{
