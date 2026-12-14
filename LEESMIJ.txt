@@ -1,23 +1,5 @@
-LEGACY OF GOKU — BROWSER PROTOTYPE (PC + IPHONE)
+Grafische upgrade – vier richtingen
 
-PC:
-1. Pak de ZIP uit.
-2. Open index.html met Chrome, Edge of Firefox.
+Deze versie bevat aparte pixelposes voor Goku en vijanden wanneer ze naar boven, beneden, links en rechts lopen. De loopanimatie wisselt de voeten af en de aanval verschijnt in de richting waarin het personage kijkt.
 
-iPhone:
-1. Zet de uitgepakte map online via statische hosting.
-2. Open de webpagina in Safari.
-3. Houd de iPhone bij voorkeur horizontaal.
-4. Optioneel: Deel > Zet op beginscherm.
-
-PC-besturing:
-- WASD of pijltjestoetsen: bewegen
-- Spatie: aanvallen
-- Shift: dash
-
-iPhone-besturing:
-- D-pad links: bewegen
-- AANVAL rechts: aanvallen (vasthouden voor herhaalde slagen)
-- DASH: korte dash vooruit
-
-De game is een prototype met eigen placeholder-pixelart. Voor iPhone is online hosting de eenvoudigste manier om de HTML in Safari te openen.
+Upload index.html naar de bestaande GitHub-repository dbz-browser-game en vervang het bestaande bestand.

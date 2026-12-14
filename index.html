@@ -85,14 +85,14 @@ let player, enemies, particles, camera, kills, gameOver, last=0, attackCooldown=
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const rand=(a,b)=>a+Math.random()*(b-a);
 function reset(){
-  player={x:world.w/2,y:world.h/2,hp:100,maxHp:100,energy:100,xp:0,level:1,speed:115,dir:1,faceY:0,attack:0,anim:0,invuln:0};
+  player={x:world.w/2,y:world.h/2,hp:100,maxHp:100,energy:100,xp:0,level:1,speed:115,dir:1,facing:'down',faceY:0,attack:0,anim:0,invuln:0};
   enemies=[]; particles=[]; camera={x:0,y:0}; kills=0; gameOver=false; attackCooldown=0; dashCooldown=0;
   for(let i=0;i<8;i++) spawnEnemy();
   updateHud();
 }
 function spawnEnemy(){
   let a=rand(0,Math.PI*2), d=rand(170,340);
-  enemies.push({x:clamp(player.x+Math.cos(a)*d,35,world.w-35),y:clamp(player.y+Math.sin(a)*d,35,world.h-35),hp:42,maxHp:42,speed:rand(34,48),attack:rand(.3,1),flash:0,dir:1});
+  enemies.push({x:clamp(player.x+Math.cos(a)*d,35,world.w-35),y:clamp(player.y+Math.sin(a)*d,35,world.h-35),hp:42,maxHp:42,speed:rand(34,48),attack:rand(.3,1),flash:0,dir:1,facing:'down',anim:0});
 }
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x),Math.round(y),w,h);}
 function worldRect(x,y,w,h,c){rect(x-camera.x,y-camera.y,w,h,c);}
@@ -142,47 +142,56 @@ function drawTree(x,y){
 }
 function drawActor(a,isPlayer){
   const x=Math.round(a.x-camera.x),y=Math.round(a.y-camera.y);
-  const step=Math.floor((a.anim||0)*2)%2, moving=!!(a.anim&&step);
-  // soft contact shadow
+  const facing=a.facing||'down';
+  const moving=!!a.moving, step=Math.floor((a.anim||0)*2)%2;
+  const bob=moving&&step?1:0;
   ctx.fillStyle='#14251b88';ctx.beginPath();ctx.ellipse(x,y+12,10,4,0,0,Math.PI*2);ctx.fill();
   const flicker=isPlayer&&a.invuln>0&&Math.floor(performance.now()/75)%2===0;
   if(a.flash>0||flicker)ctx.globalAlpha=.48;
-  if(isPlayer&&a.attack>0){
-    ctx.fillStyle='#ffe68a55';ctx.beginPath();ctx.ellipse(x,y-2,19,21,0,0,Math.PI*2);ctx.fill();
-  }
-  // Boots and animated legs.
+  if(isPlayer&&a.attack>0){ctx.fillStyle='#ffe68a55';ctx.beginPath();ctx.ellipse(x,y-2,19,21,0,0,Math.PI*2);ctx.fill();}
   const pants=isPlayer?'#243f91':'#493d37',skin=isPlayer?'#f0c39a':'#d99b77';
-  rect(x-6,y+5+(moving?-1:0),5,7,pants);rect(x+1,y+5+(moving?1:0),5,7,pants);
-  rect(x-7+(moving?1:0),y+10,6,3,isPlayer?'#26304d':'#29252b');rect(x+1-(moving?1:0),y+10,6,3,isPlayer?'#26304d':'#29252b');
-  // Arms behind the gi.
-  rect(x-10,y-4,4,10,isPlayer?'#e77b25':'#a34b42');rect(x+6,y-4,4,10,isPlayer?'#e77b25':'#a34b42');
-  rect(x-10,y+3,4,3,skin);rect(x+6,y+3,4,3,skin);
-  // Torso, gi folds, belt and wristbands.
-  rect(x-8,y-7,16,14,isPlayer?'#ed7627':'#a34b42');
-  rect(x-8,y-3,3,8,isPlayer?'#ff9b3c':'#c96a55');rect(x+5,y-5,3,10,isPlayer?'#c95420':'#793b39');
-  rect(x-8,y+3,16,3,isPlayer?'#243f91':'#42323a');rect(x-2,y+3,5,3,'#f1d35c');
-  rect(x-10,y-2,3,5,isPlayer?'#244caa':'#6d3540');rect(x+7,y-2,3,5,isPlayer?'#244caa':'#6d3540');
-  // Neck and face.
-  rect(x-3,y-11,6,5,skin);rect(x-6,y-17,12,10,skin);rect(x-6,y-12,12,3,isPlayer?'#e8ad83':'#c47d64');
-  // Hair / enemy headgear with highlights.
-  if(isPlayer){
-    rect(x-7,y-20,14,6,'#17151b');rect(x-9,y-17,5,5,'#17151b');rect(x+4,y-17,5,5,'#17151b');
-    rect(x-6,y-24,5,7,'#17151b');rect(x-2,y-27,5,9,'#17151b');rect(x+3,y-24,5,7,'#17151b');
-    rect(x-4,y-25,2,3,'#51404a');rect(x+3,y-22,2,2,'#51404a');
+  // Legs: alternate feet while walking, with a different silhouette in every direction.
+  rect(x-6,y+5+(moving?(step?1:-1):0),5,7,pants);rect(x+1,y+5+(moving?(step?-1:1):0),5,7,pants);
+  rect(x-7+(moving?(step?2:0):0),y+10,6,3,isPlayer?'#26304d':'#29252b');
+  rect(x+1-(moving?(step?2:0):0),y+10,6,3,isPlayer?'#26304d':'#29252b');
+  // Arms and orange gi.
+  const gi=isPlayer?'#ed7627':'#a34b42',giLight=isPlayer?'#ff9b3c':'#c96a55',giShade=isPlayer?'#c95420':'#793b39';
+  if(facing==='up'){
+    rect(x-10,y-5-bob,4,10,giShade);rect(x+6,y-5+bob,4,10,giShade);
+    rect(x-8,y-7,16,14,gi);rect(x-8,y-4,3,9,giShade);rect(x+5,y-4,3,9,giShade);
+    rect(x-8,y+3,16,3,isPlayer?'#243f91':'#42323a');rect(x-2,y+3,5,3,'#f1d35c');
+    // Back-facing silhouette: hair spikes frame the back of the head, no front-facing eyes.
+    rect(x-6,y-15,12,8,skin);rect(x-7,y-20,14,8,'#17151b');
+    if(isPlayer){rect(x-9,y-18,5,7,'#17151b');rect(x+4,y-18,5,7,'#17151b');rect(x-6,y-24,5,8,'#17151b');rect(x-2,y-28,5,10,'#17151b');rect(x+3,y-24,5,8,'#17151b');rect(x-3,y-24,3,3,'#51404a');}
+    else{rect(x-7,y-21,14,7,'#342b30');rect(x-4,y-24,8,5,'#51404a');}
+  }else if(facing==='down'){
+    rect(x-10,y-4,4,10,gi);rect(x+6,y-4,4,10,gi);rect(x-10,y+3,4,3,skin);rect(x+6,y+3,4,3,skin);
+    rect(x-8,y-7,16,14,gi);rect(x-8,y-3,3,8,giLight);rect(x+5,y-5,3,10,giShade);
+    rect(x-8,y+3,16,3,isPlayer?'#243f91':'#42323a');rect(x-2,y+3,5,3,'#f1d35c');
+    rect(x-3,y-11,6,5,skin);rect(x-6,y-17,12,10,skin);rect(x-6,y-12,12,3,isPlayer?'#e8ad83':'#c47d64');
+    if(isPlayer){rect(x-7,y-20,14,5,'#17151b');rect(x-9,y-17,5,5,'#17151b');rect(x+4,y-17,5,5,'#17151b');rect(x-6,y-23,5,6,'#17151b');rect(x-2,y-26,5,8,'#17151b');rect(x+3,y-23,5,6,'#17151b');}
+    else{rect(x-7,y-20,14,6,'#342b30');rect(x-5,y-23,10,5,'#51404a');}
+    rect(x-4,y-12,2,2,'#211b20');rect(x+2,y-12,2,2,'#211b20');rect(x-1,y-9,2,2,'#a76d58');
   }else{
-    rect(x-7,y-20,14,6,'#342b30');rect(x-5,y-23,10,5,'#342b30');rect(x-3,y-25,6,3,'#51404a');
+    // Side-facing pose, mirrored for left and right.
+    const sign=facing==='right'?1:-1;
+    rect(x-sign*7-3,y-4,4,10,gi);rect(x-sign*7-3,y+3,4,3,skin);
+    rect(x-7,y-7,14,14,gi);rect(x-sign*6,y-3,3,8,giLight);rect(x+sign*3,y-5,3,10,giShade);
+    rect(x-8,y+3,16,3,isPlayer?'#243f91':'#42323a');rect(x-2,y+3,5,3,'#f1d35c');
+    rect(x-sign*3,y-11,6,5,skin);rect(x-sign*5,y-17,10,10,skin);rect(x-sign*5,y-12,10,3,isPlayer?'#e8ad83':'#c47d64');
+    if(isPlayer){rect(x-5,y-20,10,6,'#17151b');rect(x-sign*7,y-17,5,5,'#17151b');rect(x-sign*4,y-24,5,7,'#17151b');rect(x,y-27,5,9,'#17151b');rect(x+sign*3,y-23,5,7,'#17151b');rect(x-sign*2,y-25,2,3,'#51404a');}
+    else{rect(x-6,y-20,12,6,'#342b30');rect(x-4,y-23,8,5,'#51404a');}
+    rect(x+sign*2-1,y-13,2,2,'#211b20');
   }
-  // Eyes and nose, facing direction.
-  rect(x+(a.dir>=0?2:-4),y-13,2,2,'#211b20');rect(x+(a.dir>=0?4:-2),y-10,1,1,'#a76d58');
+  // Directional melee flash appears in front of the character.
   if(isPlayer&&a.attack>0){
-    const dx=a.dir>=0?12:-25,dy=-5+(a.faceY||0)*5;
-    ctx.fillStyle='#fff4a8';ctx.beginPath();ctx.ellipse(x+dx+7,y+dy,12,7,0,0,Math.PI*2);ctx.fill();
-    rect(x+dx,y+dy-2,14,5,'#fff0a1');rect(x+dx+4,y+dy-4,7,9,'#ffd34e');rect(x+dx+6,y+dy-2,4,5,'#fff9d8');
+    let ax=x,ay=y-3;
+    if(facing==='up')ay=y-27;else if(facing==='down')ay=y+17;else ax=x+(facing==='right'?23:-23);
+    ctx.fillStyle='#fff4a8';ctx.beginPath();ctx.ellipse(ax,ay,9,7,0,0,Math.PI*2);ctx.fill();
+    rect(ax-5,ay-2,10,4,'#ffd34e');rect(ax-2,ay-4,4,8,'#fff9d8');
   }
   ctx.globalAlpha=1;
-  if(!isPlayer){
-    ctx.fillStyle='#18202a';ctx.fillRect(x-10,y-31,20,4);ctx.fillStyle='#e64e54';ctx.fillRect(x-9,y-30,18*(a.hp/a.maxHp),2);
-  }
+  if(!isPlayer){ctx.fillStyle='#18202a';ctx.fillRect(x-10,y-31,20,4);ctx.fillStyle='#e64e54';ctx.fillRect(x-9,y-30,18*(a.hp/a.maxHp),2);}
 }
 function burst(x,y,color,n=7){
  for(let i=0;i<n;i++)particles.push({x,y,vx:rand(-65,65),vy:rand(-75,35),life:rand(.18,.42),max:.42,color});
@@ -193,7 +202,7 @@ function attack(){
  let hit=false;
  for(const e of enemies){
   let dx=e.x-player.x,dy=e.y-player.y,dist=Math.hypot(dx,dy);
-  let inFront=dx*player.dir>-8;
+  let inFront=player.facing==='up'?dy<8:player.facing==='down'?dy>-8:player.facing==='right'?dx>-8:dx<8;
   if(dist<42&&inFront&&e.hp>0){
    e.hp-=24+(player.level-1)*3;e.flash=.12;burst(e.x,e.y,'#ffd45a',8);hit=true;
    if(e.hp<=0){kills++;player.xp+=22;burst(e.x,e.y,'#f3a64a',14);}
@@ -216,13 +225,13 @@ function update(dt){
  let len=Math.hypot(mx,my)||1;mx/=len;my/=len;
  let speed=player.speed;
  if((keys['Shift']||keys['ShiftLeft'])&&dashCooldown<=0&&(mx||my)){speed*=2.6;dashCooldown=.8;player.invuln=.18;burst(player.x,player.y,'#d7eaff',4);}
- if(mx||my){player.x+=mx*speed*dt;player.y+=my*speed*dt;if(Math.abs(mx)>.1)player.dir=Math.sign(mx);player.faceY=my;player.anim+=dt*12;}
+ player.moving=!!(mx||my);
+ if(mx||my){player.x+=mx*speed*dt;player.y+=my*speed*dt;if(Math.abs(mx)>Math.abs(my))player.facing=mx>0?'right':'left';else player.facing=my>0?'down':'up';if(Math.abs(mx)>.1)player.dir=Math.sign(mx);player.faceY=my;player.anim+=dt*12;}
  player.x=clamp(player.x,20,world.w-20);player.y=clamp(player.y,25,world.h-20);
  for(const e of enemies){
   e.flash=Math.max(0,e.flash-dt);e.attack-=dt;
   let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;
-  if(d>22){e.x+=dx/d*e.speed*dt;e.y+=dy/d*e.speed*dt;if(Math.abs(dx)>2)e.dir=Math.sign(dx);}
-  else if(e.attack<=0&&player.invuln<=0){player.hp-=7;player.invuln=.55;e.attack=.9;burst(player.x,player.y,'#f06b55',5);if(player.hp<=0){player.hp=0;gameOver=true;}}
+  if(d>22){e.moving=true;e.x+=dx/d*e.speed*dt;e.y+=dy/d*e.speed*dt;if(Math.abs(dx)>Math.abs(dy))e.facing=dx>0?'right':'left';else e.facing=dy>0?'down':'up';if(Math.abs(dx)>2)e.dir=Math.sign(dx);e.anim=(e.anim||0)+dt*8;}else {e.moving=false;if(e.attack<=0&&player.invuln<=0){player.hp-=7;player.invuln=.55;e.attack=.9;burst(player.x,player.y,'#f06b55',5);if(player.hp<=0){player.hp=0;gameOver=true;}}}
  }
  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=100*dt;p.life-=dt;}
  particles=particles.filter(p=>p.life>0);
