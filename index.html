@@ -31,7 +31,7 @@ function hud(){document.getElementById('hp').textContent='HP '+Math.ceil(p.hp)+'
 function update(dt){cd=Math.max(0,cd-dt);dashCd=Math.max(0,dashCd-dt);p.attack=Math.max(0,p.attack-dt);p.inv=Math.max(0,p.inv-dt);
 let dx=(keys.ArrowRight||keys.d?1:0)-(keys.ArrowLeft||keys.a?1:0),dy=(keys.ArrowDown||keys.s?1:0)-(keys.ArrowUp||keys.w?1:0),n=Math.hypot(dx,dy)||1;dx/=n;dy/=n;
 let speed=112;if((keys.Shift||keys.ShiftLeft)&&dashCd<=0&&(dx||dy)){speed=290;dashCd=.8;p.inv=.18}
-p.moving=!!(dx||dy);if(p.moving){p.x+=dx*speed*dt;p.y+=dy*speed*dt;if(Math.abs(dx)>Math.abs(dy))p.face=dx>0?2:1;else p.face=dy>0?0:3;p.walk+=dt*10}
+p.moving=!!(dx||dy);if(p.moving){p.x+=dx*speed*dt;p.y+=dy*speed*dt;if(Math.abs(dx)>Math.abs(dy))p.face=dx>0?1:2;else p.face=dy>0?0:3;p.walk+=dt*10}
 p.x=clamp(p.x,18,882);p.y=clamp(p.y,20,600);
 for(let e of foes){let dx=p.x-e.x,dy=p.y-e.y,d=Math.hypot(dx,dy)||1;if(d>22){e.x+=dx/d*38*dt;e.y+=dy/d*38*dt}else if(p.inv<=0){p.hp-=8;p.inv=.5;hud()}}
 cam.x=clamp(p.x-240,0,420);cam.y=clamp(p.y-160,0,300);for(let q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt}parts=parts.filter(q=>q.t>0)}
@@ -40,7 +40,7 @@ function loop(t){let dt=Math.min((t-last)/1000||0,.04);last=t;update(dt);render(
 window.addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=true;if([' ','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))e.preventDefault();if(e.code==='Space')attack()});window.addEventListener('keyup',e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=false});
 document.querySelectorAll('[data-k]').forEach(b=>{let k=b.dataset.k;const down=e=>{e.preventDefault();keys[k]=true;b.setPointerCapture(e.pointerId)},up=e=>{e.preventDefault();keys[k]=false};b.onpointerdown=down;b.onpointerup=up;b.onpointercancel=up;b.onlostpointercapture=()=>keys[k]=false});
 let hit=document.getElementById('hit'),hold;hit.onpointerdown=e=>{e.preventDefault();attack();hold=setInterval(attack,280)};['pointerup','pointercancel','lostpointercapture'].forEach(ev=>hit.addEventListener(ev,()=>clearInterval(hold)));
-document.getElementById('dash').onpointerdown=()=>{if(dashCd<=0){let dx=p.face===2?1:p.face===1?-1:0,dy=p.face===0?1:p.face===3?-1:0;p.x+=dx*60;p.y+=dy*60;p.inv=.2;dashCd=.8}};
+document.getElementById('dash').onpointerdown=()=>{if(dashCd<=0){let dx=p.face===1?1:p.face===2?-1:0,dy=p.face===0?1:p.face===3?-1:0;p.x+=dx*60;p.y+=dy*60;p.inv=.2;dashCd=.8}};
 document.getElementById('reset').onclick=reset;reset();requestAnimationFrame(loop)
 })();
 </script></body></html>
